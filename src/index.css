@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme transitions & base colors */
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-black dark:text-neutral-100;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .print-modal-root,
+  .print-slip,
+  .print-slip * {
+    visibility: visible;
+  }
+
+  .print-modal-root {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+
+  .print-slip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: 1px solid #e2e8f0;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
