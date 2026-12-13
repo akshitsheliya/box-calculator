@@ -506,7 +506,11 @@ export function JobsProvider({ children }) {
 
       if (storageMode === 'supabase' && supabase && updatedRecord) {
         const payload = buildDbJobPayload(updatedRecord);
-        const { error } = await supabase.from('jobs').update(payload).eq('id', id);
+        let { error } = await supabase.from('jobs').update(payload).eq('id', id);
+        if (error && /failed to fetch|network/i.test(error.message)) {
+          const retry = await supabase.from('jobs').upsert(payload, { onConflict: 'id' });
+          error = retry.error;
+        }
         if (error) {
           notify(`Updated locally; Supabase sync warning: ${error.message}`, 'warning');
         } else {
@@ -522,16 +526,29 @@ export function JobsProvider({ children }) {
   const softDeleteJob = useCallback(
     async (id) => {
       const deletedAt = new Date().toISOString();
+      const targetJob = jobs.find((j) => j.id === id);
+      const updatedJob = targetJob
+        ? { ...targetJob, isDeleted: true, deletedAt, updatedAt: deletedAt }
+        : null;
+
       setJobs((prev) =>
         prev.map((j) => (j.id === id ? { ...j, isDeleted: true, deletedAt } : j))
       );
 
       if (storageMode === 'supabase' && supabase) {
         try {
-          const { error } = await supabase
+          let { error } = await supabase
             .from('jobs')
             .update({ is_deleted: true, deleted_at: deletedAt, updated_at: deletedAt })
             .eq('id', id);
+
+          if (error && /failed to fetch|network/i.test(error.message) && updatedJob) {
+            const retry = await supabase
+              .from('jobs')
+              .upsert(buildDbJobPayload(updatedJob), { onConflict: 'id' });
+            error = retry.error;
+          }
+
           if (error) {
             notify(`Moved to Recycle Bin locally; sync warning: ${error.message}`, 'warning');
           }
@@ -544,22 +561,35 @@ export function JobsProvider({ children }) {
       }
       notify('Job moved to Recycle Bin.', 'info');
     },
-    [notify, storageMode]
+    [jobs, notify, storageMode]
   );
 
   const restoreJob = useCallback(
     async (id) => {
       const now = new Date().toISOString();
+      const targetJob = jobs.find((j) => j.id === id);
+      const updatedJob = targetJob
+        ? { ...targetJob, isDeleted: false, deletedAt: null, updatedAt: now }
+        : null;
+
       setJobs((prev) =>
         prev.map((j) => (j.id === id ? { ...j, isDeleted: false, deletedAt: null } : j))
       );
 
       if (storageMode === 'supabase' && supabase) {
         try {
-          const { error } = await supabase
+          let { error } = await supabase
             .from('jobs')
             .update({ is_deleted: false, deleted_at: null, updated_at: now })
             .eq('id', id);
+
+          if (error && /failed to fetch|network/i.test(error.message) && updatedJob) {
+            const retry = await supabase
+              .from('jobs')
+              .upsert(buildDbJobPayload(updatedJob), { onConflict: 'id' });
+            error = retry.error;
+          }
+
           if (error) {
             notify(`Restored locally; sync warning: ${error.message}`, 'warning');
           }
@@ -569,7 +599,7 @@ export function JobsProvider({ children }) {
       }
       notify('Job restored from Recycle Bin.', 'success');
     },
-    [notify, storageMode]
+    [jobs, notify, storageMode]
   );
 
   const permanentDeleteJob = useCallback(
