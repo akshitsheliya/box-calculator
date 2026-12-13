@@ -17,6 +17,130 @@ function generateId(prefix = 'id') {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
+function mapDbJobToApp(j) {
+  const inputs = {
+    length: Number(j.l_mm ?? 74),
+    width: Number(j.p_mm ?? 74),
+    height: Number(j.u_mm ?? 381),
+    pasting: Number(j.pasting_mm ?? 25),
+    ups: Number(j.ups ?? 2),
+    rateUps: Number(j.ups ?? 2),
+    decelRateIn: Number(j.decel_rate_inch ?? j.decel_inch ?? 21),
+    cuttingRateIn: Number(j.cutting_rate_inch ?? j.cutting_inch ?? 24),
+    linerGsm: Number(j.liner ?? 140),
+    tpGsm: Number(j.top_paper ?? 100),
+    pGsm: Number(j.paper ?? 120),
+    rate: Number(j.rate ?? 43),
+    conversion: Number(j.conversion ?? 4),
+    profit: Number(j.profit ?? 4),
+    unit: 'mm',
+    ply: 3,
+    quantity: 1000,
+  };
+
+  const computed = calculateBoxMetrics(inputs);
+  const results = {
+    ...computed,
+    sheetSizeMm: {
+      ...computed.sheetSizeMm,
+      decel: j.decel_mm != null ? Number(j.decel_mm) : computed.sheetSizeMm.decel,
+      cutting: j.cutting_mm != null ? Number(j.cutting_mm) : computed.sheetSizeMm.cutting,
+    },
+    sheetSizeIn: {
+      ...computed.sheetSizeIn,
+      deckle: j.decel_inch != null ? Number(j.decel_inch) : computed.sheetSizeIn.deckle,
+      cuttingLength:
+        j.cutting_inch != null ? Number(j.cutting_inch) : computed.sheetSizeIn.cuttingLength,
+    },
+    area: {
+      ...computed.area,
+      sqIn: j.area_sq_inch != null ? Number(j.area_sq_inch) : computed.area.sqIn,
+    },
+    weight: {
+      ...computed.weight,
+      effectiveGsm: j.total_gsm != null ? Number(j.total_gsm) : computed.weight.effectiveGsm,
+      baseFactor:
+        j.intermediate_factor != null
+          ? Number(j.intermediate_factor)
+          : computed.weight.baseFactor,
+    },
+    costing: {
+      ...computed.costing,
+      totalRateSum:
+        j.total_rate_sum != null ? Number(j.total_rate_sum) : computed.costing.totalRateSum,
+      totalSheetRate:
+        j.total_sheet_rate != null
+          ? Number(j.total_sheet_rate)
+          : computed.costing.totalSheetRate,
+      boxFinalPrice:
+        j.per_box_rate != null ? Number(j.per_box_rate) : computed.costing.boxFinalPrice,
+      unitRate: j.per_box_rate != null ? Number(j.per_box_rate) : computed.costing.unitRate,
+    },
+  };
+
+  return {
+    id: j.id,
+    companyId: j.company_id || null,
+    clientName: j.client_name || '',
+    companyName: j.company_name || 'Walk-in / Quick Job',
+    mobileNo: j.mobile_no || '',
+    location: j.location || '',
+    jobTitle: j.job_name || 'Untitled Box Job',
+    jobName: j.job_name || 'Untitled Box Job',
+    inputs,
+    results,
+    status: 'Quoted',
+    createdAt: j.created_at,
+    updatedAt: j.updated_at || j.created_at,
+    deletedAt: j.deleted_at || null,
+    isDeleted: Boolean(j.is_deleted),
+  };
+}
+
+function buildDbJobPayload(job) {
+  const inputs = job.inputs || {};
+  const results = job.results || calculateBoxMetrics(inputs);
+
+  return {
+    id: job.id,
+    company_id: job.companyId || null,
+    company_name: job.companyName || 'Walk-in / Quick Job',
+    client_name: job.clientName || '',
+    mobile_no: job.mobileNo || '',
+    location: job.location || '',
+    job_name: job.jobName || job.jobTitle || 'Untitled Box Job',
+    l_mm: Number(inputs.length ?? 74),
+    p_mm: Number(inputs.width ?? 74),
+    u_mm: Number(inputs.height ?? 381),
+    pasting_mm: Number(inputs.pasting ?? 25),
+    ups: Number(inputs.rateUps ?? inputs.ups ?? 2),
+    decel_mm: Number(results.sheetSizeMm?.decel ?? 0),
+    cutting_mm: Number(results.sheetSizeMm?.cutting ?? 0),
+    decel_inch: Number(results.sheetSizeIn?.decelExact ?? results.sheetSizeIn?.deckle ?? 0),
+    cutting_inch: Number(
+      results.sheetSizeIn?.cuttingExact ?? results.sheetSizeIn?.cuttingLength ?? 0
+    ),
+    decel_rate_inch: Number(inputs.decelRateIn ?? results.sheetSizeIn?.deckle ?? 21),
+    cutting_rate_inch: Number(inputs.cuttingRateIn ?? results.sheetSizeIn?.cuttingLength ?? 24),
+    area_sq_inch: Number(results.area?.sqIn ?? 0),
+    liner: Number(inputs.linerGsm ?? 140),
+    top_paper: Number(inputs.tpGsm ?? 100),
+    paper: Number(inputs.pGsm ?? 120),
+    total_gsm: Number(results.weight?.effectiveGsm ?? 360),
+    intermediate_factor: Number(results.weight?.baseFactor ?? 0),
+    rate: Number(inputs.rate ?? 43),
+    conversion: Number(inputs.conversion ?? 4),
+    profit: Number(inputs.profit ?? 4),
+    total_rate_sum: Number(results.costing?.totalRateSum ?? 51),
+    total_sheet_rate: Number(results.costing?.totalSheetRate ?? 0),
+    per_box_rate: Number(results.costing?.boxFinalPrice ?? results.costing?.unitRate ?? 0),
+    is_deleted: Boolean(job.isDeleted),
+    deleted_at: job.deletedAt || null,
+    created_at: job.createdAt,
+    updated_at: job.updatedAt,
+  };
+}
+
 function getSeedData() {
   const company1Id = generateId('comp');
   const company2Id = generateId('comp');
@@ -25,21 +149,23 @@ function getSeedData() {
     {
       id: company1Id,
       name: 'Apex Agro & Foods Pvt. Ltd.',
+      clientName: 'Rajeshbhai Patel',
       contactPerson: 'Rajeshbhai Patel',
+      mobileNo: '9820144510',
       phone: '9820144510',
-      email: 'procurement@apexagro.in',
-      gstin: '24AABCA1234F1Z5',
-      address: 'GIDC Phase II, Ahmedabad',
+      location: 'Ahmedabad',
+      address: 'Ahmedabad',
       createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
     },
     {
       id: company2Id,
       name: 'NovaTech Packaging',
+      clientName: 'Priya Shah',
       contactPerson: 'Priya Shah',
+      mobileNo: '9845077821',
       phone: '9845077821',
-      email: 'orders@novatech.co.in',
-      gstin: '24AABCN9876K1Z2',
-      address: 'Metoda GIDC, Rajkot',
+      location: 'Rajkot',
+      address: 'Rajkot',
       createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
     },
   ];
@@ -74,11 +200,9 @@ function getSeedData() {
       location: 'Ahmedabad',
       jobTitle: 'Standard Bottle Master Carton',
       jobName: 'Standard Bottle Master Carton',
-      boxCode: 'APX-3P-074381',
       inputs: job1Inputs,
       results: calculateBoxMetrics(job1Inputs),
       status: 'Quoted',
-      notes: '3-Ply standard kraft carton.',
       createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
       updatedAt: new Date(Date.now() - 86400000 * 3).toISOString(),
       deletedAt: null,
@@ -158,10 +282,7 @@ export function JobsProvider({ children }) {
     try {
       const [compRes, jobsRes] = await Promise.all([
         supabase.from('companies').select('*').order('created_at', { ascending: false }),
-        supabase
-          .from('box_jobs')
-          .select('*')
-          .order('created_at', { ascending: false }),
+        supabase.from('jobs').select('*').order('created_at', { ascending: false }),
       ]);
 
       if (compRes.error || jobsRes.error) {
@@ -180,33 +301,16 @@ export function JobsProvider({ children }) {
       const mappedCompanies = (compRes.data || []).map((c) => ({
         id: c.id,
         name: c.name,
-        contactPerson: c.contact_person || '',
-        phone: c.phone || '',
-        email: c.email || '',
-        gstin: c.gstin || '',
-        address: c.address || '',
+        clientName: c.client_name || '',
+        contactPerson: c.client_name || '',
+        mobileNo: c.mobile_no || '',
+        phone: c.mobile_no || '',
+        location: c.location || '',
+        address: c.location || '',
         createdAt: c.created_at,
       }));
 
-      const mappedJobs = (jobsRes.data || []).map((j) => ({
-        id: j.id,
-        companyId: j.company_id || null,
-        clientName: j.client_name || '',
-        companyName: j.company_name || 'Walk-in / Quick Job',
-        mobileNo: j.mobile_no || '',
-        location: j.location || '',
-        jobTitle: j.job_name || j.job_title || 'Untitled Box Job',
-        jobName: j.job_name || j.job_title || 'Untitled Box Job',
-        boxCode: j.box_code || '',
-        inputs: j.inputs || {},
-        results: j.results || calculateBoxMetrics(j.inputs || {}),
-        status: j.status || 'Quoted',
-        notes: j.notes || '',
-        createdAt: j.created_at,
-        updatedAt: j.updated_at || j.created_at,
-        deletedAt: j.deleted_at || null,
-        isDeleted: Boolean(j.is_deleted ?? j.deleted_at),
-      }));
+      const mappedJobs = (jobsRes.data || []).map(mapDbJobToApp);
 
       setCompanies(mappedCompanies);
       setJobs(mappedJobs);
@@ -243,18 +347,24 @@ export function JobsProvider({ children }) {
     }
   }, [jobs, loading]);
 
-  // --- Company CRUD ---
+  // --- Company CRUD (public.companies) ---
   const addCompany = useCallback(
     async (companyInput) => {
+      const now = new Date().toISOString();
+      const clientName = companyInput.clientName?.trim() || companyInput.contactPerson?.trim() || '';
+      const mobileNo = companyInput.mobileNo?.trim() || companyInput.phone?.trim() || '';
+      const location = companyInput.location?.trim() || companyInput.address?.trim() || '';
+
       const newCompany = {
         id: generateId('comp'),
         name: companyInput.name?.trim() || 'Untitled Company',
-        contactPerson: companyInput.contactPerson?.trim() || '',
-        phone: companyInput.phone?.trim() || '',
-        email: companyInput.email?.trim() || '',
-        gstin: companyInput.gstin?.trim() || '',
-        address: companyInput.address?.trim() || '',
-        createdAt: new Date().toISOString(),
+        clientName,
+        contactPerson: clientName,
+        mobileNo,
+        phone: mobileNo,
+        location,
+        address: location,
+        createdAt: now,
       };
 
       setCompanies((prev) => [newCompany, ...prev]);
@@ -263,12 +373,11 @@ export function JobsProvider({ children }) {
         const { error } = await supabase.from('companies').insert({
           id: newCompany.id,
           name: newCompany.name,
-          contact_person: newCompany.contactPerson,
-          phone: newCompany.phone,
-          email: newCompany.email,
-          gstin: newCompany.gstin,
-          address: newCompany.address,
-          created_at: newCompany.createdAt,
+          client_name: newCompany.clientName,
+          mobile_no: newCompany.mobileNo,
+          location: newCompany.location,
+          created_at: now,
+          updated_at: now,
         });
         if (error) {
           notify(`Saved locally; Supabase sync warning: ${error.message}`, 'warning');
@@ -283,6 +392,7 @@ export function JobsProvider({ children }) {
 
   const updateCompany = useCallback(
     async (id, updates) => {
+      const now = new Date().toISOString();
       setCompanies((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
 
       if (storageMode === 'supabase' && supabase) {
@@ -290,11 +400,10 @@ export function JobsProvider({ children }) {
           .from('companies')
           .update({
             name: updates.name,
-            contact_person: updates.contactPerson,
-            phone: updates.phone,
-            email: updates.email,
-            gstin: updates.gstin,
-            address: updates.address,
+            client_name: updates.clientName ?? updates.contactPerson ?? '',
+            mobile_no: updates.mobileNo ?? updates.phone ?? '',
+            location: updates.location ?? updates.address ?? '',
+            updated_at: now,
           })
           .eq('id', id);
         if (error) {
@@ -320,18 +429,22 @@ export function JobsProvider({ children }) {
     [notify, storageMode]
   );
 
-  // --- Job CRUD (box_jobs) ---
+  // --- Job CRUD (public.jobs) ---
   const addJob = useCallback(
     async (jobInput) => {
       const results = jobInput.results || calculateBoxMetrics(jobInput.inputs || {});
-      const matchedCompany = companies.find((c) => c.id === jobInput.companyId);
+      const matchedCompany = companies.find(
+        (c) =>
+          c.id === jobInput.companyId ||
+          c.name.toLowerCase() === (jobInput.companyName || '').trim().toLowerCase()
+      );
       const now = new Date().toISOString();
       const title =
         jobInput.jobName?.trim() || jobInput.jobTitle?.trim() || 'Untitled Box Job';
 
       const newJob = {
         id: generateId('job'),
-        companyId: jobInput.companyId || null,
+        companyId: jobInput.companyId || matchedCompany?.id || null,
         clientName: jobInput.clientName?.trim() || '',
         companyName:
           jobInput.companyName?.trim() || matchedCompany?.name || 'Walk-in / Quick Job',
@@ -339,11 +452,9 @@ export function JobsProvider({ children }) {
         location: jobInput.location?.trim() || '',
         jobTitle: title,
         jobName: title,
-        boxCode: jobInput.boxCode?.trim() || '',
         inputs: jobInput.inputs || {},
         results,
         status: jobInput.status || 'Quoted',
-        notes: jobInput.notes?.trim() || '',
         createdAt: now,
         updatedAt: now,
         deletedAt: null,
@@ -353,23 +464,8 @@ export function JobsProvider({ children }) {
       setJobs((prev) => [newJob, ...prev]);
 
       if (storageMode === 'supabase' && supabase) {
-        const { error } = await supabase.from('box_jobs').insert({
-          id: newJob.id,
-          company_id: newJob.companyId,
-          client_name: newJob.clientName,
-          company_name: newJob.companyName,
-          mobile_no: newJob.mobileNo,
-          location: newJob.location,
-          job_name: newJob.jobName,
-          box_code: newJob.boxCode,
-          inputs: newJob.inputs,
-          results: newJob.results,
-          status: newJob.status,
-          notes: newJob.notes,
-          created_at: newJob.createdAt,
-          updated_at: newJob.updatedAt,
-          is_deleted: false,
-        });
+        const payload = buildDbJobPayload(newJob);
+        const { error } = await supabase.from('jobs').insert(payload);
         if (error) {
           notify(`Saved locally; Supabase sync warning: ${error.message}`, 'warning');
         } else {
@@ -388,13 +484,14 @@ export function JobsProvider({ children }) {
     async (id, updates) => {
       const now = new Date().toISOString();
       const title = updates.jobName?.trim() || updates.jobTitle?.trim();
+      let updatedRecord = null;
 
       setJobs((prev) =>
         prev.map((j) => {
           if (j.id !== id) return j;
           const nextInputs = updates.inputs ? { ...j.inputs, ...updates.inputs } : j.inputs;
           const nextResults = updates.results || calculateBoxMetrics(nextInputs);
-          return {
+          updatedRecord = {
             ...j,
             ...updates,
             jobTitle: title || j.jobTitle,
@@ -403,24 +500,13 @@ export function JobsProvider({ children }) {
             results: nextResults,
             updatedAt: now,
           };
+          return updatedRecord;
         })
       );
 
-      if (storageMode === 'supabase' && supabase) {
-        const payload = {
-          updated_at: now,
-        };
-        if (updates.clientName !== undefined) payload.client_name = updates.clientName;
-        if (updates.companyName !== undefined) payload.company_name = updates.companyName;
-        if (updates.mobileNo !== undefined) payload.mobile_no = updates.mobileNo;
-        if (updates.location !== undefined) payload.location = updates.location;
-        if (title) payload.job_name = title;
-        if (updates.inputs !== undefined) payload.inputs = updates.inputs;
-        if (updates.results !== undefined) payload.results = updates.results;
-        if (updates.status !== undefined) payload.status = updates.status;
-        if (updates.notes !== undefined) payload.notes = updates.notes;
-
-        const { error } = await supabase.from('box_jobs').update(payload).eq('id', id);
+      if (storageMode === 'supabase' && supabase && updatedRecord) {
+        const payload = buildDbJobPayload(updatedRecord);
+        const { error } = await supabase.from('jobs').update(payload).eq('id', id);
         if (error) {
           notify(`Updated locally; Supabase sync warning: ${error.message}`, 'warning');
         } else {
@@ -442,8 +528,8 @@ export function JobsProvider({ children }) {
 
       if (storageMode === 'supabase' && supabase) {
         const { error } = await supabase
-          .from('box_jobs')
-          .update({ is_deleted: true })
+          .from('jobs')
+          .update({ is_deleted: true, deleted_at: deletedAt, updated_at: deletedAt })
           .eq('id', id);
         if (error) {
           notify(`Moved to Recycle Bin locally; sync warning: ${error.message}`, 'warning');
@@ -456,14 +542,15 @@ export function JobsProvider({ children }) {
 
   const restoreJob = useCallback(
     async (id) => {
+      const now = new Date().toISOString();
       setJobs((prev) =>
         prev.map((j) => (j.id === id ? { ...j, isDeleted: false, deletedAt: null } : j))
       );
 
       if (storageMode === 'supabase' && supabase) {
         const { error } = await supabase
-          .from('box_jobs')
-          .update({ is_deleted: false })
+          .from('jobs')
+          .update({ is_deleted: false, deleted_at: null, updated_at: now })
           .eq('id', id);
         if (error) {
           notify(`Restored locally; sync warning: ${error.message}`, 'warning');
@@ -479,7 +566,7 @@ export function JobsProvider({ children }) {
       setJobs((prev) => prev.filter((j) => j.id !== id));
 
       if (storageMode === 'supabase' && supabase) {
-        const { error } = await supabase.from('box_jobs').delete().eq('id', id);
+        const { error } = await supabase.from('jobs').delete().eq('id', id);
         if (error) {
           notify(`Deleted locally; sync warning: ${error.message}`, 'warning');
         }
@@ -496,7 +583,7 @@ export function JobsProvider({ children }) {
     setJobs((prev) => prev.filter((j) => !j.isDeleted && !j.deletedAt));
 
     if (storageMode === 'supabase' && supabase) {
-      const { error } = await supabase.from('box_jobs').delete().in('id', deletedIds);
+      const { error } = await supabase.from('jobs').delete().in('id', deletedIds);
       if (error) {
         notify(`Emptied locally; sync warning: ${error.message}`, 'warning');
       }
