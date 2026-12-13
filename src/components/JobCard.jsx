@@ -60,7 +60,7 @@ export default function JobCard({ job, onViewSummary, onEdit, onDelete, onQuickA
       </div>
 
       {/* Action Buttons: View Summary, Edit, Delete, Quick Add (+) */}
-      <div className="mt-4 flex items-center justify-between gap-1.5 border-t border-slate-100 pt-3 dark:border-neutral-800">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-neutral-800">
         <div className="flex items-center gap-1.5">
           <button
             type="button"

@@ -122,7 +122,7 @@ export default function DashboardPage({
           </button>
         </div>
 
-        <div className="relative max-w-sm">
+        <div className="relative w-full sm:max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
@@ -159,24 +159,13 @@ export default function DashboardPage({
   // --- Hierarchical Dashboard: Company Cards Grid ---
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Dashboard &amp; Companies
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Click a company card to view its box jobs, or start a new calculation.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onOpenNewJob}
-          className="inline-flex items-center gap-1.5 self-start rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-amber-700"
-        >
-          <Plus className="h-4 w-4" />
-          New Calculation
-        </button>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Dashboard &amp; Companies
+        </h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Click a company card to view its box jobs, or start a new calculation.
+        </p>
       </div>
 
       {/* Summary Strip */}
@@ -206,8 +195,8 @@ export default function DashboardPage({
         </div>
       </div>
 
-      {/* Search */}
-      <div className="relative max-w-sm">
+          {/* Search */}
+      <div className="relative w-full sm:max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input
           type="text"

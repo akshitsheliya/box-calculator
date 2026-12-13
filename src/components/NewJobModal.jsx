@@ -66,7 +66,7 @@ export default function NewJobModal({ isOpen, onClose, onProceed }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl dark:border dark:border-neutral-800 dark:bg-black">
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-xl dark:border dark:border-neutral-800 dark:bg-black">
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-neutral-800">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">New Calculation</h2>
@@ -114,7 +114,7 @@ export default function NewJobModal({ isOpen, onClose, onProceed }) {
             })}
           </div>
 
-          <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-4 dark:border-neutral-800">
+          <div className="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 dark:border-neutral-800 sm:flex-row sm:justify-end sm:gap-2.5">
             <button
               type="button"
               onClick={onClose}

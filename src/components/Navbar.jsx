@@ -13,7 +13,6 @@ import {
   Sun,
   Trash2,
   X,
-  Zap,
 } from 'lucide-react';
 import { useJobs } from '../context/JobsContext';
 
@@ -28,7 +27,6 @@ export default function Navbar({
   currentPage,
   onNavigate,
   onOpenNewJob,
-  onOpenQuickJob,
   theme,
   onToggleTheme,
 }) {
@@ -144,15 +142,6 @@ export default function Navbar({
 
           <button
             type="button"
-            onClick={onOpenQuickJob}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 dark:border-neutral-800 dark:bg-black dark:text-neutral-200 dark:hover:bg-neutral-900"
-          >
-            <Zap className="h-4 w-4 text-amber-500" />
-            <span>Quick Calc</span>
-          </button>
-
-          <button
-            type="button"
             onClick={onOpenNewJob}
             className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-amber-700"
           >
@@ -215,17 +204,30 @@ export default function Navbar({
             })}
           </div>
 
-          <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-neutral-800">
+          <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3 dark:border-neutral-800">
             <button
               type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onOpenQuickJob();
-              }}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 dark:border-neutral-800 dark:text-slate-200"
+              onClick={retryConnection}
+              className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium ${
+                storageMode === 'supabase'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                  : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+              }`}
             >
-              <Zap className="h-4 w-4 text-amber-500" />
-              Quick Calc
+              {storageMode === 'supabase' ? (
+                <Cloud className="h-3.5 w-3.5" />
+              ) : storageMode === 'checking' ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <HardDrive className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {storageMode === 'supabase'
+                  ? 'Cloud Sync Active'
+                  : storageMode === 'checking'
+                    ? 'Connecting...'
+                    : 'Local Mode (Tap to Retry)'}
+              </span>
             </button>
             <button
               type="button"
@@ -233,7 +235,7 @@ export default function Navbar({
                 setMobileOpen(false);
                 onOpenNewJob();
               }}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-amber-600 px-3 py-2 text-sm font-semibold text-white"
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-amber-600 px-3 py-2.5 text-sm font-semibold text-white"
             >
               <Plus className="h-4 w-4" />
               New Calculation

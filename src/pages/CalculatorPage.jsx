@@ -290,8 +290,8 @@ export default function CalculatorPage({
         </button>
       </div>
 
-      {/* 1. Top Sticky Client Info Bar */}
-      <section className="sticky top-16 z-20 rounded-xl border border-slate-200 bg-white/95 p-4 shadow-md backdrop-blur dark:border-neutral-800 dark:bg-black/95">
+      {/* 1. Top Sticky Client Info Bar (sticky on md+ so mobile scrolls freely) */}
+      <section className="rounded-xl border border-slate-200 bg-white/95 p-4 shadow-md backdrop-blur dark:border-neutral-800 dark:bg-black/95 md:sticky md:top-16 md:z-20">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             <UserCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
@@ -336,7 +336,7 @@ export default function CalculatorPage({
       </section>
 
       {/* 2. Section 1: Box Sheet Size (માપ અને શીટ સાઈઝ) */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-black">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-black sm:p-5">
         <div className="mb-4 flex flex-col gap-3 border-b border-slate-100 pb-3 dark:border-neutral-800 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
@@ -349,7 +349,7 @@ export default function CalculatorPage({
           </div>
 
           {/* Sheet Ups Selector */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
               Sheet Ups:
             </span>
@@ -359,7 +359,7 @@ export default function CalculatorPage({
                   key={upsVal}
                   type="button"
                   onClick={() => handleSheetUpsChange(upsVal)}
-                  className={`rounded-md px-3.5 py-1 text-xs font-bold transition ${
+                  className={`rounded-md px-3 py-1 text-xs font-bold transition sm:px-3.5 ${
                     sheetInputs.ups === upsVal
                       ? 'bg-amber-600 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-neutral-900 dark:hover:text-white'
@@ -464,7 +464,7 @@ export default function CalculatorPage({
               Final Sheet Size (Decel × Cutting)
             </span>
 
-            <div className="mt-3 grid grid-cols-2 gap-3">
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-lg border border-amber-100 bg-white p-3 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
                 <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
                   Sheet Size (MM)
@@ -498,7 +498,7 @@ export default function CalculatorPage({
       </section>
 
       {/* 3. Section 2: Box Rate Calculation (બોક્સ રેટ ગણતરી) */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-black">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-black sm:p-5">
         <div className="mb-4 flex flex-col gap-3 border-b border-slate-100 pb-3 dark:border-neutral-800 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
@@ -511,7 +511,7 @@ export default function CalculatorPage({
           </div>
 
           {/* Per-Box Ups Division Selector */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
               Divide By Ups:
             </span>
@@ -521,7 +521,7 @@ export default function CalculatorPage({
                   key={upsVal}
                   type="button"
                   onClick={() => setRateInputs((p) => ({ ...p, rateUps: upsVal }))}
-                  className={`rounded-md px-3.5 py-1 text-xs font-bold transition ${
+                  className={`rounded-md px-3 py-1 text-xs font-bold transition sm:px-3.5 ${
                     rateInputs.rateUps === upsVal
                       ? 'bg-slate-900 text-white shadow-sm dark:bg-amber-600'
                       : 'text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-neutral-900 dark:hover:text-white'
@@ -609,7 +609,7 @@ export default function CalculatorPage({
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                     Liner
@@ -666,7 +666,7 @@ export default function CalculatorPage({
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                     Rate (₹)
@@ -765,7 +765,7 @@ export default function CalculatorPage({
                 <span className="block text-xs font-medium text-amber-300">
                   1 Box Final Price
                 </span>
-                <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">
+                <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
                   ₹ {rateCalc.boxFinalPrice}{' '}
                   <span className="text-sm font-normal text-slate-300">/ Box</span>
                 </p>

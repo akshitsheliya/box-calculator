@@ -122,7 +122,6 @@ function AppShell() {
         currentPage={currentPage}
         onNavigate={handleNavigate}
         onOpenNewJob={() => setNewJobOpen(true)}
-        onOpenQuickJob={() => setCurrentPage('calculator')}
         theme={theme}
         onToggleTheme={toggleTheme}
       />

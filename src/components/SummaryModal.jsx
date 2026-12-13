@@ -159,7 +159,7 @@ export default function SummaryModal({ job, onClose }) {
           </div>
         </div>
 
-        <div className="no-print flex flex-wrap justify-end gap-2.5 border-t border-slate-200 px-6 py-4 dark:border-neutral-800">
+        <div className="no-print flex flex-col-reverse gap-2 border-t border-slate-200 px-4 py-4 dark:border-neutral-800 sm:flex-row sm:flex-wrap sm:justify-end sm:gap-2.5 sm:px-6">
           <button
             type="button"
             onClick={handleCopySummary}
