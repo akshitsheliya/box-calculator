@@ -527,12 +527,19 @@ export function JobsProvider({ children }) {
       );
 
       if (storageMode === 'supabase' && supabase) {
-        const { error } = await supabase
-          .from('jobs')
-          .update({ is_deleted: true, deleted_at: deletedAt, updated_at: deletedAt })
-          .eq('id', id);
-        if (error) {
-          notify(`Moved to Recycle Bin locally; sync warning: ${error.message}`, 'warning');
+        try {
+          const { error } = await supabase
+            .from('jobs')
+            .update({ is_deleted: true, deleted_at: deletedAt, updated_at: deletedAt })
+            .eq('id', id);
+          if (error) {
+            notify(`Moved to Recycle Bin locally; sync warning: ${error.message}`, 'warning');
+          }
+        } catch (err) {
+          notify(
+            `Moved to Recycle Bin locally; sync warning: ${err?.message || 'Network error'}`,
+            'warning'
+          );
         }
       }
       notify('Job moved to Recycle Bin.', 'info');
@@ -548,12 +555,16 @@ export function JobsProvider({ children }) {
       );
 
       if (storageMode === 'supabase' && supabase) {
-        const { error } = await supabase
-          .from('jobs')
-          .update({ is_deleted: false, deleted_at: null, updated_at: now })
-          .eq('id', id);
-        if (error) {
-          notify(`Restored locally; sync warning: ${error.message}`, 'warning');
+        try {
+          const { error } = await supabase
+            .from('jobs')
+            .update({ is_deleted: false, deleted_at: null, updated_at: now })
+            .eq('id', id);
+          if (error) {
+            notify(`Restored locally; sync warning: ${error.message}`, 'warning');
+          }
+        } catch (err) {
+          notify(`Restored locally; sync warning: ${err?.message || 'Network error'}`, 'warning');
         }
       }
       notify('Job restored from Recycle Bin.', 'success');
