@@ -13,7 +13,7 @@ export function roundTo(value, decimals = 2) {
 
 /**
  * Section 1: Box Sheet Size Calculation (MM & Inches)
- * - Base Cutting (MM) = (L + P) * 2
+ * - Base Cutting (MM) = (L + P) * 2 + Pasting
  * - Total Cutting (MM) = Base Cutting * (ups / 2)  [Ups 2 -> 1x, Ups 4 -> 2x, Ups 6 -> 3x]
  * - Decel (MM) = (U - P - Pasting) + U
  * - Inches = MM / 25.4
@@ -31,7 +31,7 @@ export function calculateSheetSize({
   const pasting = Number(pastingMm) || 0;
   const selectedUps = [2, 4, 6].includes(Number(ups)) ? Number(ups) : 2;
 
-  const baseCuttingMm = (L + P) * 2;
+  const baseCuttingMm = (L + P) * 2 + pasting;
   const upsMultiplier = selectedUps === 2 ? 1 : selectedUps === 4 ? 2 : 3;
   const totalCuttingMm = baseCuttingMm * upsMultiplier;
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowRight, X } from 'lucide-react';
+import { sanitizeMobile, sanitizeTextOnly, validateClientFields } from '../utils/validation';
 
 const EMPTY_FORM = {
   clientName: '',
@@ -30,7 +31,11 @@ export default function NewJobModal({ isOpen, onClose, onProceed }) {
 
   if (!isOpen) return null;
 
-  const handleChange = (key, value) => {
+  const handleChange = (key, rawValue) => {
+    let value = rawValue;
+    if (key === 'mobileNo') value = sanitizeMobile(rawValue);
+    if (key === 'clientName' || key === 'location') value = sanitizeTextOnly(rawValue);
+
     setForm((prev) => ({ ...prev, [key]: value }));
     if (errors[key] && value.trim()) {
       setErrors((prev) => {
@@ -43,12 +48,7 @@ export default function NewJobModal({ isOpen, onClose, onProceed }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const nextErrors = {};
-    FIELDS.forEach(({ key }) => {
-      if (!form[key].trim()) {
-        nextErrors[key] = 'This field is required';
-      }
-    });
+    const nextErrors = validateClientFields(form);
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       return;
@@ -94,6 +94,7 @@ export default function NewJobModal({ isOpen, onClose, onProceed }) {
                   </label>
                   <input
                     type={key === 'mobileNo' ? 'tel' : 'text'}
+                    inputMode={key === 'mobileNo' ? 'numeric' : 'text'}
                     value={form[key]}
                     onChange={(e) => handleChange(key, e.target.value)}
                     placeholder={placeholder}

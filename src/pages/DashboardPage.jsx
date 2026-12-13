@@ -10,18 +10,23 @@ import {
   User,
 } from 'lucide-react';
 import CompanyCard from '../components/CompanyCard';
+import ConfirmModal from '../components/ConfirmModal';
 import JobCard from '../components/JobCard';
+import Loader from '../components/Loader';
 import { useJobs } from '../context/JobsContext';
 
 export default function DashboardPage({
+  selectedCompanyName = null,
+  onSelectCompany,
   onOpenNewJob,
   onOpenQuickAdd,
   onViewSummary,
   onEditJob,
+  onNavigate,
 }) {
   const { activeJobs, softDeleteJob, loading } = useJobs();
   const [search, setSearch] = useState('');
-  const [selectedCompanyName, setSelectedCompanyName] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   // Group active jobs (is_deleted = false) by companyName
   const companyGroups = useMemo(() => {
@@ -79,7 +84,7 @@ export default function DashboardPage({
             <button
               type="button"
               onClick={() => {
-                setSelectedCompanyName(null);
+                onSelectCompany?.(null);
                 setSearch('');
               }}
               className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-300"
@@ -140,7 +145,7 @@ export default function DashboardPage({
               job={job}
               onViewSummary={onViewSummary}
               onEdit={onEditJob}
-              onDelete={softDeleteJob}
+              onDelete={() => setDeleteTarget(job)}
               onQuickAdd={(j) =>
                 onOpenQuickAdd({
                   companyName: j.companyName,
@@ -152,6 +157,21 @@ export default function DashboardPage({
             />
           ))}
         </div>
+
+        <ConfirmModal
+          isOpen={Boolean(deleteTarget)}
+          title="Move Job to Recycle Bin?"
+          message={`Are you sure you want to delete "${
+            deleteTarget?.jobName || deleteTarget?.jobTitle
+          }"? You can restore it later from the Recycle Bin.`}
+          confirmLabel="Yes, Delete"
+          variant="danger"
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={async () => {
+            if (deleteTarget) await softDeleteJob(deleteTarget.id);
+            setDeleteTarget(null);
+          }}
+        />
       </div>
     );
   }
@@ -168,9 +188,13 @@ export default function DashboardPage({
         </p>
       </div>
 
-      {/* Summary Strip */}
+      {/* Summary Strip (Clickable KPI Cards) */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-black">
+        <button
+          type="button"
+          onClick={() => onNavigate?.('companies')}
+          className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-amber-400 hover:shadow-md dark:border-neutral-800 dark:bg-black dark:hover:border-amber-500"
+        >
           <div>
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Active Companies
@@ -178,11 +202,18 @@ export default function DashboardPage({
             <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums dark:text-white">
               {companyGroups.length}
             </p>
+            <span className="mt-1 inline-block text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+              View all companies →
+            </span>
           </div>
           <Building2 className="h-6 w-6 text-amber-600 dark:text-amber-400" />
-        </div>
+        </button>
 
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-black">
+        <button
+          type="button"
+          onClick={() => onNavigate?.('jobs')}
+          className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-emerald-400 hover:shadow-md dark:border-neutral-800 dark:bg-black dark:hover:border-emerald-500"
+        >
           <div>
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Total Active Box Jobs
@@ -190,9 +221,12 @@ export default function DashboardPage({
             <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums dark:text-white">
               {activeJobs.length}
             </p>
+            <span className="mt-1 inline-block text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+              View all box jobs →
+            </span>
           </div>
           <Package className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
-        </div>
+        </button>
       </div>
 
           {/* Search */}
@@ -209,9 +243,7 @@ export default function DashboardPage({
 
       {/* Company Cards Grid */}
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-neutral-800 dark:bg-black dark:text-slate-400">
-          Loading companies and box jobs...
-        </div>
+        <Loader message="Loading companies and box jobs..." />
       ) : filteredCompanies.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-neutral-800 dark:bg-black">
           <Building2 className="mx-auto h-10 w-10 text-slate-300 dark:text-slate-600" />
@@ -238,7 +270,7 @@ export default function DashboardPage({
               company={group}
               jobCount={group.jobs.length}
               onSelect={(g) => {
-                setSelectedCompanyName(g.companyName);
+                onSelectCompany?.(g.companyName);
                 setSearch('');
               }}
               onNewJobForCompany={(g) => onOpenQuickAdd(g)}

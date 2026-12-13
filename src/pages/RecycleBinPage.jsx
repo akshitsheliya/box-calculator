@@ -1,18 +1,23 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Building2, Calendar, RotateCcw, Trash2, User, X } from 'lucide-react';
+import { Building2, Calendar, RotateCcw, Trash2, User } from 'lucide-react';
+import ConfirmModal from '../components/ConfirmModal';
+import Loader from '../components/Loader';
 import { useJobs } from '../context/JobsContext';
 import { roundTo } from '../utils/calculations';
 
 export default function RecycleBinPage() {
-  const { recycleBinJobs, restoreJob, permanentDeleteJob, emptyRecycleBin } = useJobs();
-  const [confirmTarget, setConfirmTarget] = useState(null); // { type: 'single', job } | { type: 'empty' }
+  const { recycleBinJobs, restoreJob, permanentDeleteJob, emptyRecycleBin, loading } = useJobs();
+  // { type: 'restore' | 'single' | 'empty', job? }
+  const [confirmTarget, setConfirmTarget] = useState(null);
 
-  const handleConfirmDelete = async () => {
+  const handleConfirmAction = async () => {
     if (!confirmTarget) return;
     if (confirmTarget.type === 'empty') {
       await emptyRecycleBin();
     } else if (confirmTarget.type === 'single' && confirmTarget.job) {
       await permanentDeleteJob(confirmTarget.job.id);
+    } else if (confirmTarget.type === 'restore' && confirmTarget.job) {
+      await restoreJob(confirmTarget.job.id);
     }
     setConfirmTarget(null);
   };
@@ -41,7 +46,9 @@ export default function RecycleBinPage() {
         )}
       </div>
 
-      {recycleBinJobs.length === 0 ? (
+      {loading ? (
+        <Loader message="Loading recycle bin..." />
+      ) : recycleBinJobs.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-neutral-800 dark:bg-black">
           <Trash2 className="mx-auto h-10 w-10 text-slate-300 dark:text-slate-600" />
           <h3 className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">
@@ -104,7 +111,7 @@ export default function RecycleBinPage() {
                         <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => restoreJob(job.id)}
+                            onClick={() => setConfirmTarget({ type: 'restore', job })}
                             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-neutral-800 dark:text-slate-200 dark:hover:bg-neutral-900"
                           >
                             <RotateCcw className="h-3.5 w-3.5 text-emerald-600" />
@@ -173,7 +180,7 @@ export default function RecycleBinPage() {
                   <div className="flex items-center gap-2 pt-1">
                     <button
                       type="button"
-                      onClick={() => restoreJob(job.id)}
+                      onClick={() => setConfirmTarget({ type: 'restore', job })}
                       className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-neutral-800 dark:text-slate-200"
                     >
                       <RotateCcw className="h-3.5 w-3.5 text-emerald-600" />
@@ -195,55 +202,33 @@ export default function RecycleBinPage() {
         </div>
       )}
 
-      {/* Confirmation Dialog */}
-      {confirmTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:border dark:border-neutral-800 dark:bg-black">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-              <button
-                type="button"
-                onClick={() => setConfirmTarget(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-neutral-900"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">
-              {confirmTarget.type === 'empty'
-                ? 'Empty Recycle Bin?'
-                : 'Permanently Delete Job?'}
-            </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-              {confirmTarget.type === 'empty'
-                ? `This will permanently delete all ${recycleBinJobs.length} job(s) from the database. This action cannot be undone.`
-                : `Are you sure you want to permanently delete "${
-                    confirmTarget.job?.jobName || confirmTarget.job?.jobTitle
-                  }"? This action cannot be undone.`}
-            </p>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmTarget(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-neutral-800 dark:text-slate-200 dark:hover:bg-neutral-900"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDelete}
-                className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
-              >
-                Yes, Delete Permanently
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        isOpen={Boolean(confirmTarget)}
+        title={
+          confirmTarget?.type === 'empty'
+            ? 'Empty Recycle Bin?'
+            : confirmTarget?.type === 'restore'
+              ? 'Restore Box Job?'
+              : 'Permanently Delete Job?'
+        }
+        message={
+          confirmTarget?.type === 'empty'
+            ? `This will permanently delete all ${recycleBinJobs.length} job(s) from the database. This action cannot be undone.`
+            : confirmTarget?.type === 'restore'
+              ? `Restore "${
+                  confirmTarget?.job?.jobName || confirmTarget?.job?.jobTitle
+                }" back to active jobs?`
+              : `Are you sure you want to permanently delete "${
+                  confirmTarget?.job?.jobName || confirmTarget?.job?.jobTitle
+                }"? This action cannot be undone.`
+        }
+        confirmLabel={
+          confirmTarget?.type === 'restore' ? 'Yes, Restore' : 'Yes, Delete Permanently'
+        }
+        variant={confirmTarget?.type === 'restore' ? 'restore' : 'danger'}
+        onCancel={() => setConfirmTarget(null)}
+        onConfirm={handleConfirmAction}
+      />
     </div>
   );
 }

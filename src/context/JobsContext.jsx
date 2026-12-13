@@ -2,7 +2,9 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { checkSupabaseConnection, supabase } from '../lib/supabase';
 import { calculateBoxMetrics } from '../utils/calculations';
 
-const JobsContext = createContext(null);
+const JobsContext =
+  globalThis.__BOXCRAFT_JOBS_CONTEXT__ ||
+  (globalThis.__BOXCRAFT_JOBS_CONTEXT__ = createContext(null));
 
 const STORAGE_KEYS = {
   COMPANIES: 'boxcraft_companies_v2',
@@ -25,8 +27,18 @@ function mapDbJobToApp(j) {
     pasting: Number(j.pasting_mm ?? 25),
     ups: Number(j.ups ?? 2),
     rateUps: Number(j.ups ?? 2),
-    decelRateIn: Number(j.decel_rate_inch ?? j.decel_inch ?? 21),
-    cuttingRateIn: Number(j.cutting_rate_inch ?? j.cutting_inch ?? 24),
+    decelRateIn:
+      j.decel_rate_inch != null && Number(j.decel_rate_inch) > 0
+        ? Number(j.decel_rate_inch)
+        : j.decel_inch != null && Number(j.decel_inch) > 0
+          ? Number(j.decel_inch)
+          : '',
+    cuttingRateIn:
+      j.cutting_rate_inch != null && Number(j.cutting_rate_inch) > 0
+        ? Number(j.cutting_rate_inch)
+        : j.cutting_inch != null && Number(j.cutting_inch) > 0
+          ? Number(j.cutting_inch)
+          : '',
     linerGsm: Number(j.liner ?? 140),
     tpGsm: Number(j.top_paper ?? 100),
     pGsm: Number(j.paper ?? 120),

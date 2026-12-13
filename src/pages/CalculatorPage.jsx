@@ -18,6 +18,12 @@ import {
   calculateSheetSize,
   roundTo,
 } from '../utils/calculations';
+import {
+  sanitizeMobile,
+  sanitizePositiveNumber,
+  sanitizeTextOnly,
+  validateClientFields,
+} from '../utils/validation';
 
 const DEFAULT_CLIENT = {
   clientName: '',
@@ -28,17 +34,17 @@ const DEFAULT_CLIENT = {
 };
 
 const DEFAULT_SHEET = {
-  lengthMm: 74,
-  widthMm: 74,
-  heightMm: 381,
+  lengthMm: '',
+  widthMm: '',
+  heightMm: '',
   pastingMm: 25,
   ups: 2,
 };
 
 const DEFAULT_RATE = {
-  linerGsm: 140,
-  tpGsm: 100,
-  pGsm: 120,
+  linerGsm: '',
+  tpGsm: '',
+  pGsm: '',
   rate: 43,
   conversion: 4,
   profit: 4,
@@ -59,11 +65,31 @@ export default function CalculatorPage({
   const [sheetInputs, setSheetInputs] = useState(DEFAULT_SHEET);
   const [rateInputs, setRateInputs] = useState(DEFAULT_RATE);
 
-  // Auto-synced Decel & Cutting (Inches) with optional manual override
+  // Auto-synced Decel & Cutting (Inches) with optional manual override (no effect race!)
   const [isRateDimsOverridden, setIsRateDimsOverridden] = useState(false);
-  const [decelRateIn, setDecelRateIn] = useState(21);
-  const [cuttingRateIn, setCuttingRateIn] = useState(24);
+  const [customDecelRateIn, setCustomDecelRateIn] = useState('');
+  const [customCuttingRateIn, setCustomCuttingRateIn] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Section 1 Calculation
+  const sheetCalc = useMemo(() => calculateSheetSize(sheetInputs), [sheetInputs]);
+
+  const hasSection1Dims =
+    Number(sheetInputs.lengthMm) > 0 ||
+    Number(sheetInputs.widthMm) > 0 ||
+    Number(sheetInputs.heightMm) > 0;
+
+  const decelRateIn = isRateDimsOverridden
+    ? customDecelRateIn
+    : hasSection1Dims
+      ? roundTo(sheetCalc.decelInches, 2)
+      : '';
+
+  const cuttingRateIn = isRateDimsOverridden
+    ? customCuttingRateIn
+    : hasSection1Dims
+      ? roundTo(sheetCalc.cuttingInches, 2)
+      : '';
 
   // Populate when entering Edit Mode or Prefill from Modal
   useEffect(() => {
@@ -72,6 +98,8 @@ export default function CalculatorPage({
       setSheetInputs(DEFAULT_SHEET);
       setRateInputs(DEFAULT_RATE);
       setIsRateDimsOverridden(false);
+      setCustomDecelRateIn('');
+      setCustomCuttingRateIn('');
       return;
     }
 
@@ -86,10 +114,20 @@ export default function CalculatorPage({
       setSheetInputs(DEFAULT_SHEET);
       setRateInputs(DEFAULT_RATE);
       setIsRateDimsOverridden(false);
+      setCustomDecelRateIn('');
+      setCustomCuttingRateIn('');
       return;
     }
 
     const inp = editingJob.inputs || {};
+    const nextSheet = {
+      lengthMm: inp.length ?? 74,
+      widthMm: inp.width ?? 74,
+      heightMm: inp.height ?? 381,
+      pastingMm: inp.pasting ?? 25,
+      ups: inp.ups ?? 2,
+    };
+
     setClient({
       clientName: editingJob.clientName || '',
       companyName: editingJob.companyName || '',
@@ -98,13 +136,7 @@ export default function CalculatorPage({
       jobName: editingJob.jobName || editingJob.jobTitle || '',
     });
 
-    setSheetInputs({
-      lengthMm: inp.length ?? 74,
-      widthMm: inp.width ?? 74,
-      heightMm: inp.height ?? 381,
-      pastingMm: inp.pasting ?? 25,
-      ups: inp.ups ?? 2,
-    });
+    setSheetInputs(nextSheet);
 
     setRateInputs({
       linerGsm: inp.linerGsm ?? 140,
@@ -116,25 +148,35 @@ export default function CalculatorPage({
       rateUps: inp.rateUps ?? inp.ups ?? 2,
     });
 
-    if (inp.decelRateIn !== undefined && inp.cuttingRateIn !== undefined) {
-      setDecelRateIn(inp.decelRateIn);
-      setCuttingRateIn(inp.cuttingRateIn);
+    const computedSheet = calculateSheetSize(nextSheet);
+    const autoDecel = roundTo(computedSheet.decelInches, 2);
+    const autoCutting = roundTo(computedSheet.cuttingInches, 2);
+
+    const savedDecel =
+      inp.decelRateIn !== undefined && inp.decelRateIn !== '' && Number(inp.decelRateIn) > 0
+        ? Number(inp.decelRateIn)
+        : null;
+    const savedCutting =
+      inp.cuttingRateIn !== undefined &&
+      inp.cuttingRateIn !== '' &&
+      Number(inp.cuttingRateIn) > 0
+        ? Number(inp.cuttingRateIn)
+        : null;
+
+    if (
+      savedDecel !== null &&
+      savedCutting !== null &&
+      (roundTo(savedDecel, 2) !== autoDecel || roundTo(savedCutting, 2) !== autoCutting)
+    ) {
+      setCustomDecelRateIn(savedDecel);
+      setCustomCuttingRateIn(savedCutting);
       setIsRateDimsOverridden(true);
     } else {
+      setCustomDecelRateIn('');
+      setCustomCuttingRateIn('');
       setIsRateDimsOverridden(false);
     }
   }, [editingJob, prefillClient]);
-
-  // Section 1 Calculation
-  const sheetCalc = useMemo(() => calculateSheetSize(sheetInputs), [sheetInputs]);
-
-  // Auto-fetch Decel (Inches) & Cutting (Inches) from Section 1 unless manually overridden
-  useEffect(() => {
-    if (!isRateDimsOverridden) {
-      setDecelRateIn(roundTo(sheetCalc.decelInches, 2));
-      setCuttingRateIn(roundTo(sheetCalc.cuttingInches, 2));
-    }
-  }, [sheetCalc.decelInches, sheetCalc.cuttingInches, isRateDimsOverridden]);
 
   // Section 2 Calculation
   const rateCalc = useMemo(
@@ -153,7 +195,11 @@ export default function CalculatorPage({
     [decelRateIn, cuttingRateIn, rateInputs]
   );
 
-  const handleClientChange = (field, value) => {
+  const handleClientChange = (field, rawValue) => {
+    let value = rawValue;
+    if (field === 'mobileNo') value = sanitizeMobile(rawValue);
+    if (field === 'clientName' || field === 'location') value = sanitizeTextOnly(rawValue);
+
     setClient((prev) => ({ ...prev, [field]: value }));
     if (errors[field] && value.trim()) {
       setErrors((prev) => {
@@ -171,8 +217,8 @@ export default function CalculatorPage({
 
   const handleSyncFromSheet = () => {
     setIsRateDimsOverridden(false);
-    setDecelRateIn(roundTo(sheetCalc.decelInches, 2));
-    setCuttingRateIn(roundTo(sheetCalc.cuttingInches, 2));
+    setCustomDecelRateIn('');
+    setCustomCuttingRateIn('');
   };
 
   const handleResetAll = () => {
@@ -185,21 +231,33 @@ export default function CalculatorPage({
   };
 
   const validateClient = () => {
-    const requiredFields = ['clientName', 'companyName', 'mobileNo', 'location', 'jobName'];
-    const nextErrors = {};
-    requiredFields.forEach((f) => {
-      if (!client[f]?.trim()) {
-        nextErrors[f] = 'This field is required';
-      }
-    });
+    const nextErrors = validateClientFields(client);
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
 
   const handleSaveOrUpdate = async () => {
     if (!validateClient()) {
-      notify('Please fill all required client & job fields highlighted in red.', 'warning', 4000);
+      notify('Please fix the highlighted client & job fields.', 'warning', 4000);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (
+      !(Number(sheetInputs.lengthMm) > 0) ||
+      !(Number(sheetInputs.widthMm) > 0) ||
+      !(Number(sheetInputs.heightMm) > 0)
+    ) {
+      notify('Please enter valid L, P, and U dimensions greater than 0.', 'warning', 4000);
+      return;
+    }
+
+    if (
+      !(Number(rateInputs.linerGsm) > 0) ||
+      !(Number(rateInputs.tpGsm) > 0) ||
+      !(Number(rateInputs.pGsm) > 0)
+    ) {
+      notify('Please enter valid Liner, TP, and P GSM values greater than 0.', 'warning', 4000);
       return;
     }
 
@@ -314,14 +372,14 @@ export default function CalculatorPage({
                 </label>
                 <input
                   type={key === 'mobileNo' ? 'tel' : 'text'}
+                  inputMode={key === 'mobileNo' ? 'numeric' : 'text'}
                   value={client[key]}
                   onChange={(e) => handleClientChange(key, e.target.value)}
                   placeholder={placeholder}
-                  className={`w-full rounded-lg border px-3 py-2 text-sm transition focus:outline-none focus:ring-1 ${
-                    hasError
+                  className={`w-full rounded-lg border px-3 py-2 text-sm transition focus:outline-none focus:ring-1 ${hasError
                       ? 'border-rose-500 bg-rose-50/50 text-rose-900 focus:border-rose-500 focus:ring-rose-500 dark:bg-rose-950/30 dark:text-rose-200'
                       : 'border-slate-300 bg-white text-slate-900 focus:border-amber-500 focus:ring-amber-500 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white'
-                  }`}
+                    }`}
                 />
                 {hasError && (
                   <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
@@ -359,11 +417,10 @@ export default function CalculatorPage({
                   key={upsVal}
                   type="button"
                   onClick={() => handleSheetUpsChange(upsVal)}
-                  className={`rounded-md px-3 py-1 text-xs font-bold transition sm:px-3.5 ${
-                    sheetInputs.ups === upsVal
+                  className={`rounded-md px-3 py-1 text-xs font-bold transition sm:px-3.5 ${sheetInputs.ups === upsVal
                       ? 'bg-amber-600 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-neutral-900 dark:hover:text-white'
-                  }`}
+                    }`}
                 >
                   {upsVal} Ups
                 </button>
@@ -380,11 +437,15 @@ export default function CalculatorPage({
                 L (Lambai / લંબાઈ - MM)
               </label>
               <input
-                type="number"
-                step="any"
+                type="text"
+                inputMode="decimal"
+                placeholder="e.g. 74"
                 value={sheetInputs.lengthMm}
                 onChange={(e) =>
-                  setSheetInputs((p) => ({ ...p, lengthMm: Number(e.target.value) }))
+                  setSheetInputs((p) => ({
+                    ...p,
+                    lengthMm: sanitizePositiveNumber(e.target.value),
+                  }))
                 }
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white"
               />
@@ -395,11 +456,15 @@ export default function CalculatorPage({
                 P (Poholai / પહોળાઈ - MM)
               </label>
               <input
-                type="number"
-                step="any"
+                type="text"
+                inputMode="decimal"
+                placeholder="e.g. 74"
                 value={sheetInputs.widthMm}
                 onChange={(e) =>
-                  setSheetInputs((p) => ({ ...p, widthMm: Number(e.target.value) }))
+                  setSheetInputs((p) => ({
+                    ...p,
+                    widthMm: sanitizePositiveNumber(e.target.value),
+                  }))
                 }
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white"
               />
@@ -410,11 +475,15 @@ export default function CalculatorPage({
                 U (Uchai / ઊંચાઈ - MM)
               </label>
               <input
-                type="number"
-                step="any"
+                type="text"
+                inputMode="decimal"
+                placeholder="e.g. 381"
                 value={sheetInputs.heightMm}
                 onChange={(e) =>
-                  setSheetInputs((p) => ({ ...p, heightMm: Number(e.target.value) }))
+                  setSheetInputs((p) => ({
+                    ...p,
+                    heightMm: sanitizePositiveNumber(e.target.value),
+                  }))
                 }
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white"
               />
@@ -425,34 +494,31 @@ export default function CalculatorPage({
                 Pasting (પેસ્ટિંગ - MM)
               </label>
               <input
-                type="number"
-                step="any"
+                type="text"
+                inputMode="decimal"
                 value={sheetInputs.pastingMm}
                 onChange={(e) =>
-                  setSheetInputs((p) => ({ ...p, pastingMm: Number(e.target.value) }))
+                  setSheetInputs((p) => ({
+                    ...p,
+                    pastingMm: sanitizePositiveNumber(e.target.value),
+                  }))
                 }
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white"
               />
             </div>
 
-            {/* Formula Breakdown */}
-            <div className="col-span-2 grid grid-cols-1 gap-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-neutral-950 dark:text-slate-300 sm:col-span-4 sm:grid-cols-3">
+            {/* Formula Breakdown: Decel first, then Cutting (Ups) */}
+            <div className="col-span-2 grid grid-cols-1 gap-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-neutral-950 dark:text-slate-300 sm:col-span-4 sm:grid-cols-2">
               <div>
-                <span className="text-slate-400">Base Cutting (L+P)×2:</span>{' '}
-                <strong className="text-slate-800 tabular-nums dark:text-white">
-                  {sheetCalc.baseCuttingMm} mm
-                </strong>
-              </div>
-              <div>
-                <span className="text-slate-400">Total Cutting ({sheetCalc.ups} Ups):</span>{' '}
-                <strong className="text-slate-800 tabular-nums dark:text-white">
-                  {sheetCalc.totalCuttingMm} mm
-                </strong>
-              </div>
-              <div>
-                <span className="text-slate-400">Decel (U-P-Past)+U:</span>{' '}
+                <span className="text-slate-400">Decel</span>{' '}
                 <strong className="text-slate-800 tabular-nums dark:text-white">
                   {sheetCalc.decelMm} mm
+                </strong>
+              </div>
+              <div>
+                <span className="text-slate-400">Cutting ({sheetCalc.ups} Ups):</span>{' '}
+                <strong className="text-slate-800 tabular-nums dark:text-white">
+                  {sheetCalc.totalCuttingMm} mm
                 </strong>
               </div>
             </div>
@@ -521,11 +587,10 @@ export default function CalculatorPage({
                   key={upsVal}
                   type="button"
                   onClick={() => setRateInputs((p) => ({ ...p, rateUps: upsVal }))}
-                  className={`rounded-md px-3 py-1 text-xs font-bold transition sm:px-3.5 ${
-                    rateInputs.rateUps === upsVal
+                  className={`rounded-md px-3 py-1 text-xs font-bold transition sm:px-3.5 ${rateInputs.rateUps === upsVal
                       ? 'bg-slate-900 text-white shadow-sm dark:bg-amber-600'
                       : 'text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-neutral-900 dark:hover:text-white'
-                  }`}
+                    }`}
                 >
                   {upsVal} Ups
                 </button>
@@ -561,12 +626,16 @@ export default function CalculatorPage({
                     Decel Rate Input (in)
                   </label>
                   <input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="e.g. 21"
                     value={decelRateIn}
                     onChange={(e) => {
+                      if (!isRateDimsOverridden) {
+                        setCustomCuttingRateIn(cuttingRateIn);
+                      }
                       setIsRateDimsOverridden(true);
-                      setDecelRateIn(Number(e.target.value));
+                      setCustomDecelRateIn(sanitizePositiveNumber(e.target.value));
                     }}
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums dark:border-neutral-700 dark:bg-black dark:text-white"
                   />
@@ -576,12 +645,16 @@ export default function CalculatorPage({
                     Cutting Rate Input (in)
                   </label>
                   <input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="e.g. 24"
                     value={cuttingRateIn}
                     onChange={(e) => {
+                      if (!isRateDimsOverridden) {
+                        setCustomDecelRateIn(decelRateIn);
+                      }
                       setIsRateDimsOverridden(true);
-                      setCuttingRateIn(Number(e.target.value));
+                      setCustomCuttingRateIn(sanitizePositiveNumber(e.target.value));
                     }}
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums dark:border-neutral-700 dark:bg-black dark:text-white"
                   />
@@ -615,11 +688,15 @@ export default function CalculatorPage({
                     Liner
                   </label>
                   <input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="e.g. 140"
                     value={rateInputs.linerGsm}
                     onChange={(e) =>
-                      setRateInputs((p) => ({ ...p, linerGsm: Number(e.target.value) }))
+                      setRateInputs((p) => ({
+                        ...p,
+                        linerGsm: sanitizePositiveNumber(e.target.value),
+                      }))
                     }
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums dark:border-neutral-800 dark:bg-neutral-950 dark:text-white"
                   />
@@ -629,11 +706,15 @@ export default function CalculatorPage({
                     TP (Top Paper)
                   </label>
                   <input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="e.g. 100"
                     value={rateInputs.tpGsm}
                     onChange={(e) =>
-                      setRateInputs((p) => ({ ...p, tpGsm: Number(e.target.value) }))
+                      setRateInputs((p) => ({
+                        ...p,
+                        tpGsm: sanitizePositiveNumber(e.target.value),
+                      }))
                     }
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums dark:border-neutral-800 dark:bg-neutral-950 dark:text-white"
                   />
@@ -643,11 +724,15 @@ export default function CalculatorPage({
                     P (Paper / Flute)
                   </label>
                   <input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="e.g. 120"
                     value={rateInputs.pGsm}
                     onChange={(e) =>
-                      setRateInputs((p) => ({ ...p, pGsm: Number(e.target.value) }))
+                      setRateInputs((p) => ({
+                        ...p,
+                        pGsm: sanitizePositiveNumber(e.target.value),
+                      }))
                     }
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums dark:border-neutral-800 dark:bg-neutral-950 dark:text-white"
                   />
@@ -672,11 +757,14 @@ export default function CalculatorPage({
                     Rate (₹)
                   </label>
                   <input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
                     value={rateInputs.rate}
                     onChange={(e) =>
-                      setRateInputs((p) => ({ ...p, rate: Number(e.target.value) }))
+                      setRateInputs((p) => ({
+                        ...p,
+                        rate: sanitizePositiveNumber(e.target.value),
+                      }))
                     }
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums dark:border-neutral-800 dark:bg-neutral-950 dark:text-white"
                   />
@@ -686,11 +774,14 @@ export default function CalculatorPage({
                     Conversion (₹)
                   </label>
                   <input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
                     value={rateInputs.conversion}
                     onChange={(e) =>
-                      setRateInputs((p) => ({ ...p, conversion: Number(e.target.value) }))
+                      setRateInputs((p) => ({
+                        ...p,
+                        conversion: sanitizePositiveNumber(e.target.value),
+                      }))
                     }
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums dark:border-neutral-800 dark:bg-neutral-950 dark:text-white"
                   />
@@ -700,11 +791,14 @@ export default function CalculatorPage({
                     Profit (₹)
                   </label>
                   <input
-                    type="number"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
                     value={rateInputs.profit}
                     onChange={(e) =>
-                      setRateInputs((p) => ({ ...p, profit: Number(e.target.value) }))
+                      setRateInputs((p) => ({
+                        ...p,
+                        profit: sanitizePositiveNumber(e.target.value),
+                      }))
                     }
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums dark:border-neutral-800 dark:bg-neutral-950 dark:text-white"
                   />

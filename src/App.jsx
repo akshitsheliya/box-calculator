@@ -8,7 +8,42 @@ import { JobsProvider, useJobs } from './context/JobsContext';
 import CalculatorPage from './pages/CalculatorPage';
 import CompaniesPage from './pages/CompaniesPage';
 import DashboardPage from './pages/DashboardPage';
+import JobsPage from './pages/JobsPage';
 import RecycleBinPage from './pages/RecycleBinPage';
+
+const PATH_TO_PAGE = {
+  '/': 'dashboard',
+  '/dashboard': 'dashboard',
+  '/calculator': 'calculator',
+  '/companies': 'companies',
+  '/jobs': 'jobs',
+  '/recycle-bin': 'recycle-bin',
+};
+
+const PAGE_TO_PATH = {
+  dashboard: '/',
+  calculator: '/calculator',
+  companies: '/companies',
+  jobs: '/jobs',
+  'recycle-bin': '/recycle-bin',
+};
+
+function parseRoute(pathname) {
+  const clean = pathname?.replace(/\/+$/, '') || '/';
+  if (clean.startsWith('/companies/')) {
+    const rawName = clean.slice('/companies/'.length);
+    if (rawName) {
+      return {
+        page: 'company-detail',
+        selectedCompany: decodeURIComponent(rawName),
+      };
+    }
+  }
+  return {
+    page: PATH_TO_PAGE[clean] || 'dashboard',
+    selectedCompany: null,
+  };
+}
 
 function NotificationStack() {
   const { notifications, dismissNotification } = useJobs();
@@ -54,7 +89,9 @@ function NotificationStack() {
 }
 
 function AppShell() {
-  const [currentPage, setCurrentPage] = useState('dashboard');
+  const initialRoute = parseRoute(window.location.pathname);
+  const [currentPage, setCurrentPage] = useState(initialRoute.page);
+  const [selectedCompany, setSelectedCompany] = useState(initialRoute.selectedCompany);
   const [newJobOpen, setNewJobOpen] = useState(false);
   const [quickAddContext, setQuickAddContext] = useState(null);
   const [selectedJob, setSelectedJob] = useState(null);
@@ -88,6 +125,16 @@ function AppShell() {
     applyTheme(theme);
   }, [theme]);
 
+  useEffect(() => {
+    const onPopState = () => {
+      const next = parseRoute(window.location.pathname);
+      setCurrentPage(next.page);
+      setSelectedCompany(next.selectedCompany);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   const toggleTheme = () => {
     setTheme((prev) => {
       const next = prev === 'dark' ? 'light' : 'dark';
@@ -96,24 +143,40 @@ function AppShell() {
     });
   };
 
+  const handleNavigate = (page, companyName = null) => {
+    if (page !== 'calculator') {
+      setEditingJob(null);
+      setPrefillClient(null);
+    }
+
+    if (page === 'company-detail' && companyName) {
+      setCurrentPage('company-detail');
+      setSelectedCompany(companyName);
+      const targetPath = `/companies/${encodeURIComponent(companyName)}`;
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+      return;
+    }
+
+    setCurrentPage(page);
+    setSelectedCompany(null);
+    const targetPath = PAGE_TO_PATH[page] || '/';
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+  };
+
   const handleEditJob = (job) => {
     setPrefillClient(null);
     setEditingJob(job);
-    setCurrentPage('calculator');
+    handleNavigate('calculator');
   };
 
   const handleProceedToCalculator = (clientData) => {
     setEditingJob(null);
     setPrefillClient(clientData);
-    setCurrentPage('calculator');
-  };
-
-  const handleNavigate = (page) => {
-    if (page !== 'calculator') {
-      setEditingJob(null);
-      setPrefillClient(null);
-    }
-    setCurrentPage(page);
+    handleNavigate('calculator');
   };
 
   return (
@@ -127,12 +190,17 @@ function AppShell() {
       />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        {currentPage === 'dashboard' && (
+        {(currentPage === 'dashboard' || currentPage === 'company-detail') && (
           <DashboardPage
+            selectedCompanyName={selectedCompany}
+            onSelectCompany={(name) =>
+              name ? handleNavigate('company-detail', name) : handleNavigate('dashboard')
+            }
             onOpenNewJob={() => setNewJobOpen(true)}
             onOpenQuickAdd={(companyCtx) => setQuickAddContext(companyCtx)}
             onViewSummary={(job) => setSelectedJob(job)}
             onEditJob={handleEditJob}
+            onNavigate={handleNavigate}
           />
         )}
         {currentPage === 'calculator' && (
@@ -146,7 +214,20 @@ function AppShell() {
             onNavigate={handleNavigate}
           />
         )}
-        {currentPage === 'companies' && <CompaniesPage />}
+        {currentPage === 'companies' && (
+          <CompaniesPage
+            onNavigate={handleNavigate}
+            onOpenQuickAdd={(companyCtx) => setQuickAddContext(companyCtx)}
+          />
+        )}
+        {currentPage === 'jobs' && (
+          <JobsPage
+            onNavigate={handleNavigate}
+            onOpenQuickAdd={(companyCtx) => setQuickAddContext(companyCtx)}
+            onViewSummary={(job) => setSelectedJob(job)}
+            onEditJob={handleEditJob}
+          />
+        )}
         {currentPage === 'recycle-bin' && <RecycleBinPage />}
       </main>
 

@@ -55,7 +55,7 @@ export default function SummaryModal({ job, onClose }) {
         <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4 dark:border-neutral-800">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-              BoxCraft Quotation Slip · {createdDate}
+              Packzones Quotation Slip · {createdDate}
             </span>
             <h2 className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">
               {job.companyName}
@@ -89,11 +89,6 @@ export default function SummaryModal({ job, onClose }) {
               <dt className="text-slate-500 dark:text-slate-400">L × P × U (Pasting):</dt>
               <dd className="text-right font-semibold text-slate-900 tabular-nums dark:text-white">
                 {inputs.length} × {inputs.width} × {inputs.height} mm ({inputs.pasting ?? 25} mm)
-              </dd>
-
-              <dt className="text-slate-500 dark:text-slate-400">Base Cutting (L+P)×2:</dt>
-              <dd className="text-right font-semibold text-slate-900 tabular-nums dark:text-white">
-                {sheetMm.baseCutting ?? 0} mm
               </dd>
 
               <dt className="text-slate-500 dark:text-slate-400">Sheet Size (MM):</dt>

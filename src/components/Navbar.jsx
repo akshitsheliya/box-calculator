@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Box,
-  Building2,
   Calculator,
   Cloud,
   HardDrive,
@@ -19,7 +18,6 @@ import { useJobs } from '../context/JobsContext';
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'calculator', label: 'Calculator', icon: Calculator },
-  { id: 'companies', label: 'Companies', icon: Building2 },
   { id: 'recycle-bin', label: 'Recycle Bin', icon: Trash2 },
 ];
 
@@ -52,7 +50,7 @@ export default function Navbar({
           </div>
           <div>
             <span className="block text-base font-bold tracking-tight text-slate-900 dark:text-white">
-              BoxCraft
+              Packzones
             </span>
             <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
               Corrugated Sheet & Rate
