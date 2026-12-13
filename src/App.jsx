@@ -126,6 +126,10 @@ function AppShell() {
   }, [theme]);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentPage, selectedCompany]);
+
+  useEffect(() => {
     const onPopState = () => {
       const next = parseRoute(window.location.pathname);
       setCurrentPage(next.page);
